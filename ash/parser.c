@@ -143,8 +143,9 @@ AST *parse(DynArray list)
     // Always a block
     if (!node_is_type(t->root, NODE_BLOCK))
     {
+        general_message(LOG, "The result is not a block node, making a block to encapsulate it.");
         Node *block = node_init(NODE_BLOCK);
-        block->token = t->root->right->token;
+        block->token = token_empty();
         block->left = t->root;
         block->right = NULL;
         t->root = block;

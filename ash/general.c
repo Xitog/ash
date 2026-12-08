@@ -230,7 +230,7 @@ void dyn_array_append_sorted(DynArray *da, void *data, bool (*is_sup)(void *e1, 
 
 void dyn_array_insert(DynArray *da, void *data, uint32_t index)
 {
-    if (index > da->count + 1)
+    if (index > da->count) // On peut insérer jusqu'à count : 0 1 2 3 4 5 dyn_array_insert(da, data, 6). On insère avant l'élément anciennement à cet index.
     {
         general_message(FATAL, "Index %d out of bound (<=%d)", index, da->count);
     }
@@ -285,6 +285,11 @@ void *dyn_array_get(DynArray da, int32_t index)
     }
 }
 
+// 0 1 2 3 4 5
+// a b c d e f
+// Longueur 6.
+// Je veux supprimer 3.                    Je veux supprimer 1.
+// Il faut bouger 4 et 5. Donc 6-3-1 = 2.  Il faut bouger 2, 3, 4, 5. Donc 6-1-1 = 4
 void dyn_array_delete(DynArray *da, int32_t index)
 {
     if (index >= 0)
@@ -295,10 +300,10 @@ void dyn_array_delete(DynArray *da, int32_t index)
         }
         if (index != ((int64_t)da->count) - 1)
         {
-            char *dest = (char *)da->data + (index * da->element_size);
-            char *src = (char *)da->data + (index + 1) * da->element_size;
+            char *dest = (char *)da->data + index * da->element_size;      // on se met à l'index de l'élément à supprimer
+            char *src = (char *)da->data + (index + 1) * da->element_size; // on se met à l'index de l'élément suivant
             // printf("Moving from %p to %p\n", src, dest);
-            memmove(dest, src, da->element_size * (da->count - index + 1));
+            memmove(dest, src, da->element_size * (da->count - index - 1));
         }
         // Si on veut supprimer le dernier élément, il suffit d'enlever 1 au compteur
         da->count -= 1;

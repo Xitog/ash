@@ -139,6 +139,17 @@ Token token_init(TextPart text, uint32_t line, TokenType type)
     return t;
 }
 
+Token token_empty()
+{
+    Token t;
+    t.text.length = 0;
+    t.text.source = NULL;
+    t.text.start = 0;
+    t.line = 0;
+    t.type = TOKEN_NONE;
+    return t;
+}
+
 void token_print(Token tok)
 {
     // Using TOKEN_TYPE_TO_STRING_MAX_LENGTH value

@@ -245,6 +245,11 @@ void emit_node(Node *node)
     }
 }
 
+void end_emit()
+{
+    buffer[current] = '\0';
+}
+
 lua_State *L = NULL;
 
 void reinit()
@@ -270,32 +275,57 @@ const char *execute(AST *ast)
     // Initialisation du buffer de sortie
     buffer = memory_get(sizeof(char) * 1000);
     current = 0;
-    bool is_expression = false;
-    if (node_is_type(ast->root, NODE_INTEGER) || node_is_type(ast->root, NODE_FLOAT) || node_is_type(ast->root, NODE_STRING) || node_is_type(ast->root, NODE_BOOLEAN) || node_is_type(ast->root, NODE_IDENTIFIER) || (node_is_type(ast->root, NODE_BINARY_OPERATOR) && !token_cmp(ast->root->token, "=")))
+    // On va déterminer si c'est une expression
+    bool is_independant_expression = false;
+    bool has_a_return_value = false;
+    Node * first_node = NULL;
+    // On n'exécute que des blocs
+    if (node_is_type(ast->root, NODE_BLOCK))
     {
-        buffer[current] = '_';
-        current++;
-        buffer[current] = '=';
-        current++;
-        is_expression = true;
+        first_node = ast->root->left;
+    } else {
+        return NULL;
+    }
+
+    if (node_is_type(first_node, NODE_INTEGER) ||
+        node_is_type(first_node, NODE_FLOAT) ||
+        node_is_type(first_node, NODE_STRING) ||
+        node_is_type(first_node, NODE_BOOLEAN) ||
+        node_is_type(first_node, NODE_IDENTIFIER) ||
+        (node_is_type(first_node, NODE_BINARY_OPERATOR) && !token_cmp(ast->root->token, "=")))
+    {
+        //buffer[current] = '_';
+        //current++;
+        //buffer[current] = '=';
+        //current++;
+        is_independant_expression = false;
+        has_a_return_value = true;
     }
     else if ((node_is_type(ast->root, NODE_BINARY_OPERATOR) && token_cmp(ast->root->token, "=")))
     {
-        is_expression = true;
+        is_independant_expression = true;
+        has_a_return_value = true;
     }
     else if (node_is_type(ast->root, NODE_IF) || node_is_type(ast->root, NODE_BLOCK))
     {
-        is_expression = false;
+        is_independant_expression = true;
+        has_a_return_value = false;
     }
-    emit_node(ast->root);
-    if ((node_is_type(ast->root, NODE_BINARY_OPERATOR) && token_cmp(ast->root->token, "=")))
+    // Lua considère une expression seule comme une syntax error quand on fait luaL_dostring
+    if (!is_independant_expression)
     {
-        // Pour l'affichage, on fait _ = id
-        emit_string("\n_ = ");
-        emit_node(ast->root->left);
+        emit_string("return ");
     }
-    buffer[current] = '\0';
-    printf("Trans> %s\n", buffer);
+    // On va commencer à émettre
+    emit_node(ast->root);
+    //if ((node_is_type(ast->root, NODE_BINARY_OPERATOR) && token_cmp(ast->root->token, "=")))
+    //{
+    //    // Pour l'affichage, on fait _ = id
+    //    emit_string("\n_ = ");
+    //    emit_node(ast->root->left);
+    //}
+    end_emit();
+    printf("Trans> >%s< (size : %zu)\n", buffer, strlen(buffer));
     if (L == NULL)
     {
         reinit();
@@ -303,9 +333,9 @@ const char *execute(AST *ast)
     int res = luaL_dostring(L, buffer);
     if (res == LUA_OK)
     {
-        if (is_expression)
+        if (has_a_return_value)
         {
-            lua_getglobal(L, "_"); // push onto the stack the value of the global "_"
+            //lua_getglobal(L, "_"); // push onto the stack the value of the global "_"
             int top = lua_gettop(L);
             size_t string_size;
             msg = luaL_tolstring(L, top, &string_size);
