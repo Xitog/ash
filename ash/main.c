@@ -212,12 +212,15 @@ void execute_file(char *filepath, bool transpile, bool debug, bool dotfile, cons
 
 typedef enum
 {
-    ACTION_UNDEFINED = 0,
-    ACTION_TRANSPILE = 1,
-    ACTION_DISPLAY_HELP = 2,
-    ACTION_DISPLAY_VERSION = 3,
-    ACTION_EVAL = 4,
-    ACTION_REPL = 5
+    ACTION_UNDEFINED       = 0b00000000,
+    ACTION_LEX             = 0b00000001,
+    ACTION_PARSE           = 0b00000010,
+    ACTION_EVAL            = 0b00000100,
+    ACTION_TRANSPILE       = 0b00001000,
+    ACTION_DISPLAY_HELP    = 0b00010000,
+    ACTION_DISPLAY_VERSION = 0b00100000,
+    ACTION_REPL            = 0b01000000,
+    ACTION_TEST            = 0b10000000,
 } Action;
 
 typedef enum
@@ -256,14 +259,13 @@ int main(int argc, char *argv[])
             ignore_next = false;
             continue;
         }
-        if (strcmp(argv[i], "-t") == 0 || strcmp(argv[i], "--transpile") == 0)
+        if (strcmp(argv[i], "-x") == 0 || strcmp(argv[i], "--transpile") == 0)
         {
-            printf("Transpilation\n");
             if (i + 1 >= argc)
             {
-                general_message(FATAL, "Option -t / --transpile requires a target language.");
+                general_message(FATAL, "Option -x / --transpile requires a target language.");
             }
-            action = ACTION_TRANSPILE;
+            action |= ACTION_TRANSPILE;
             ignore_next = true;
             if (strcmp(argv[i + 1], "php") == 0)
             {
@@ -276,33 +278,54 @@ int main(int argc, char *argv[])
         }
         else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0)
         {
-            printf("Help\n");
-            action = ACTION_DISPLAY_HELP;
+            action |= ACTION_DISPLAY_HELP;
         }
         else if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--version") == 0)
         {
-            printf("Version\n");
-            action = ACTION_DISPLAY_VERSION;
+            action |= ACTION_DISPLAY_VERSION;
+        }
+        else if (strcmp(argv[i], "-l") == 0 || strcmp(argv[i], "--lex") == 0)
+        {
+            action |= ACTION_LEX;
+            if (i + 1 >= argc)
+            {
+                general_message(FATAL, "Nothing to lex.");
+            }
+            start_of_eval = i + 1;
+            break;
+        }
+        else if (strcmp(argv[i], "-p") == 0 || strcmp(argv[i], "--parse") == 0)
+        {
+            action |= ACTION_PARSE;
+            if (i + 1 >= argc)
+            {
+                general_message(FATAL, "Nothing to parse.");
+            }
+            start_of_eval = i + 1;
+            break;
         }
         else if (strcmp(argv[i], "-e") == 0 || strcmp(argv[i], "--eval") == 0)
         {
-            printf("Evaluation\n");
-            action = ACTION_EVAL;
+            action |= ACTION_EVAL;
             if (i + 1 >= argc)
             {
-                general_message(FATAL, "Nothing to eval.");
+                general_message(FATAL, "Nothing to evaluate.");
             }
             start_of_eval = i + 1;
+            break;
         }
         else if (strcmp(argv[i], "--dot") == 0)
         {
-            printf("Dot output\n");
             output_dot = true;
         }
         else if (file_exists(argv[i]))
         {
-            printf("File argument\n");
             target = argv[i];
+        }
+        else if (strcmp(argv[i], "-t") == 0)
+        {
+            action |= ACTION_TEST;
+            break;
         }
         else
         {
@@ -310,6 +333,58 @@ int main(int argc, char *argv[])
         }
     }
     // Actions
+    if (action & ACTION_DISPLAY_VERSION)
+    {
+        printf("Ash %s\n", VERSION);
+    }
+
+    if (action & ACTION_DISPLAY_HELP)
+    {
+        printf("============\n");
+        printf("= Ash %s\n", VERSION);
+        printf("============\n");
+        printf("usage: ash.exe [option] [file] [args]\n");
+        printf("General options:\n");
+        printf("  -h --help: display this help\n");
+        printf("  -t --test: run the tests\n");
+        printf("  -v --version: display version number\n");
+        printf("  -d --debug: activate debug mod\n");
+        printf("Lex, parse and evaluate or transpile:\n");
+        printf("  -l --lex: tokenize a string (terminates option list)\n");
+        printf("  -p --parse: tokenize and parse a string (terminates option list)\n");
+        printf("  -e --eval: tokenize, parse and evaluate a string (terminates option list)\n");
+        printf("  -x --transpile lang: transpile a string to target language (terminates option list)\n");
+        printf("\n");
+        printf("If no option is provided and one argument is provided, evaluate the provided file.\n");
+        printf("If no option and no argument is provided, start a REPL loop.\n");
+        printf("Type help in the REPL loop to get the available commands.\n\n");
+    }
+
+    if (action & ACTION_TEST)
+    {
+
+    }
+
+    if (action & ACTION_LEX)
+    {
+        for (int i = start_of_eval; i < argc; i++)
+        {
+            printf("Lexing %s:\n", argv[i]);
+            DynArray da = lex(argv[i], true, debug);
+            printf("Result:\n");
+            uint32_t size = dyn_array_size(da);
+            for (uint32_t j = 0; j < size; j++)
+            {
+                printf("    %03d.", j);
+                token_print_simple(*((Token *)dyn_array_get(da, j)));
+                printf("\n");
+            }
+            dyn_array_free(&da);
+            printf("\n");
+        }
+        printf("\n");
+    }
+
     if (action == ACTION_TRANSPILE)
     {
         if (target == NULL || !file_exists(target))
@@ -328,21 +403,15 @@ int main(int argc, char *argv[])
             general_message(FATAL, "No target language defined.");
         }
     }
-    else if (action == ACTION_DISPLAY_HELP)
+    else if (action == ACTION_PARSE)
     {
-        printf("Ash %s help menu:\n", VERSION);
-        printf("-h --help: display this help\n");
-        // printf("-t --test: run the tests\n");
-        printf("-t --transpile lang: transpile to target language\n");
-        printf("-e --eval: tokenize a string\n");
-        printf("-v --version: display version number\n");
-        printf("If no option is provided and one argument is provided, lex the provided file");
-        printf("If no option and no argument is provided, start a REPL loop\n");
-        printf("Type help in the REPL loop to get the available commands\n");
-    }
-    else if (action == ACTION_DISPLAY_VERSION)
-    {
-        printf("Ash %s\n", VERSION);
+        for (int i = start_of_eval; i < argc; i++)
+        {
+            printf("Lexing %s:\n", argv[i]);
+            DynArray da = lex(argv[i], false, debug);
+            printf("Result:\n");
+            dyn_array_info(da, token_print_ptr);
+        }
     }
     else if (action == ACTION_EVAL)
     {
@@ -531,13 +600,10 @@ int main(int argc, char *argv[])
         fflush(stdout);
         memory_free(line);
     }
-    else
-    {
-        general_message(FATAL, "No action defined.");
-    }
-    // read_utf8("data.txt");
-    // printf("Unknown command or impossible to open file %s\n", argv[1]);
+
+    #ifdef DEBUG
     memory_summary();
+    #endif
     printf("End of program Ash v%s.\n", VERSION);
     return EXIT_SUCCESS;
 }

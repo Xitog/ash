@@ -125,6 +125,8 @@ bool text_part_eq(TextPart tp1, TextPart tp2);
 
 Token token_init(TextPart text, uint32_t line, TokenType type);
 Token token_empty();
+// only type, start, length and |content|
+void token_print_simple(Token tok);
 void token_print(Token tok);
 void token_print_text(Token tok);
 bool token_eq(Token t1, Token t2);

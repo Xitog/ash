@@ -1,5 +1,3 @@
-#define DEBUG
-
 #include "general.h"
 
 ErrorLevel display_error_level = LOG;
@@ -142,7 +140,7 @@ DynArray dyn_array_init_preset(size_t element_size, uint32_t length)
     DynArray da;
     da.capacity = length;
     da.count = 0;
-    da.data = malloc(element_size * da.capacity);
+    da.data = memory_get(element_size * da.capacity);
     da.element_size = element_size;
     return da;
 }
@@ -155,7 +153,7 @@ DynArray dyn_array_init(size_t element_size)
     DynArray da;
     da.capacity = CAPACITY_BASE;
     da.count = 0;
-    da.data = malloc(element_size * da.capacity);
+    da.data = memory_get(element_size * da.capacity);
     da.element_size = element_size;
     return da;
 }
@@ -164,7 +162,7 @@ void dyn_array_free(DynArray *da)
 {
     da->count = 0;
     da->capacity = 0;
-    free(da->data);
+    memory_free(da->data);
 }
 
 void dyn_array_append(DynArray *da, void *data)

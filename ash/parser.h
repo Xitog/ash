@@ -9,6 +9,7 @@
 #define __PARSER__
 
 #include <stdint.h>
+#include "general.h"
 #include "token.h"
 #include "value.h"
 

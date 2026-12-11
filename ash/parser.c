@@ -1,6 +1,5 @@
 #include "parser.h"
 
-#define DEBUG
 #define SPACES 4
 
 const char *NODE_TYPE_REPR_STRING[] = {

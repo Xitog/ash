@@ -1,6 +1,8 @@
 #ifndef __GENERAL__
 #define __GENERAL__
 
+//#define DEBUG
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>

@@ -150,6 +150,18 @@ Token token_empty()
     return t;
 }
 
+void token_print_simple(Token tok)
+{
+    if (tok.type != TOKEN_NEWLINE)
+    {
+        printf("%s @%d #%d |%.*s|}", TOKEN_TYPE_TO_STRING[tok.type], tok.text.start, tok.text.length, tok.text.length, tok.text.source + tok.text.start);
+    }
+    else
+    {
+        printf("%s @%d #%d |<NEWLINE>|}", TOKEN_TYPE_TO_STRING[tok.type], tok.text.start, tok.text.length);
+    }
+}
+
 void token_print(Token tok)
 {
     // Using TOKEN_TYPE_TO_STRING_MAX_LENGTH value
